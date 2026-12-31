@@ -1,4 +1,4 @@
-# Bilingual EPUB Studio
+# Dumbbooks
 
 A token-efficient Antigravity pipeline for translating books, adapting them to CEFR levels (A1/A2/B1/B2), compiling bilingual EPUBs tuned for the **XTeink X4 Pro**, and generating page-aligned target-language MP3 audiobooks for your phone.
 
