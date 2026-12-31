@@ -1,0 +1,20 @@
+# Ignore book source files, extracted text, compiled EPUBs, and audio
+books/
+models/
+*.epub
+*.mp3
+*.wav
+*.env
+.env
+*batch_manifest.json
+
+# Python & virtual environments
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+venv/
+
+# OS junk
+.DS_Store
+Thumbs.db

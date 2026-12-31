@@ -1,0 +1,56 @@
+# Bilingual EPUB Studio
+
+A token-efficient Antigravity pipeline for translating books, adapting them to CEFR levels (A1/A2/B1/B2), compiling bilingual EPUBs tuned for the **XTeink X4 Pro**, and generating page-aligned target-language MP3 audiobooks for your phone.
+
+## Setup
+
+```bash
+pip install -r requirements.txt
+```
+
+For Stage 4 MP3 conversion, install [`ffmpeg`](https://ffmpeg.org/) locally (e.g., `winget install Gyan.FFmpeg` on Windows, `brew install ffmpeg` on macOS, or `apt install ffmpeg` on Linux).
+
+Drop any `.epub` into `books/<book_name>/source.epub` (the `books/` folder, all `*.epub`, and all generated audio files are ignored by Git).
+
+## Quick Reference
+
+### 1. Unpack an EPUB (`Stage 1`)
+```bash
+python scripts/unpack_epub.py books/my_book/source.epub --out books/my_book/text/chapters
+```
+
+### 2. Translate / Simplify (`Stage 2` — via Antigravity chat)
+Ask Antigravity to translate or adapt chapters into mirrored folders under `books/my_book/text/` (e.g., `es_a1/`, `fr_a1/`, `de_a1/`, `en_a1/`). `AGENTS.md` automatically delegates bulk work to the lightweight `chapter-translator` subagent and skips existing files.
+
+### 3. Compile a Bilingual EPUB (`Stage 3`)
+```bash
+# XTeink X4 Pro profile: clean chapter TOC, hard spine-level page break per pair, inline 1/28 counter
+python scripts/build_epub.py \
+  --top books/my_book/text/fr_a1 \
+  --bottom books/my_book/text/en_a1 \
+  --out books/my_book/epubs/my_book_fr_a1_en_a1.epub \
+  --layout pagebreak \
+  --max-chars 450 \
+  --lang fr
+```
+
+### 4. Generate Page-Aligned MP3 Audiobooks (`Stage 4`)
+Uses **Gemini 3.8 Flash-Lite TTS** (`Charon`, `speechMetadata.style`) and converts locally via `ffmpeg` to compact 64 kbps mono MP3s matching your EPUB page numbers (`ch_05_p001-005.mp3`, etc.), keeping lossless WAVs in a separate `wav/` folder.
+
+```powershell
+$env:GEMINI_API_KEY = "<your-key>"
+
+# Preview exact page bundles & char counts (free)
+python scripts/build_audiobook.py --mode dry-run --text-dir books/my_book/text/fr_a1 --align-dir books/my_book/text/en_a1 --out-dir books/my_book/audio/fr_a1/mp3 --max-chars 450 --pages-per-audio 10
+
+# Immediate generation
+python scripts/build_audiobook.py --mode direct --text-dir books/my_book/text/fr_a1 --align-dir books/my_book/text/en_a1 --out-dir books/my_book/audio/fr_a1/mp3 --max-chars 450 --pages-per-audio 10
+
+# Half-price overnight Batch API (-50%)
+python scripts/build_audiobook.py --mode batch-submit --text-dir books/my_book/text/fr_a1 --align-dir books/my_book/text/en_a1 --out-dir books/my_book/audio/fr_a1/mp3 --max-chars 450 --pages-per-audio 10
+python scripts/build_audiobook.py --mode batch-collect --out-dir books/my_book/audio/fr_a1/mp3
+```
+
+## License
+
+MIT License — see [LICENSE](LICENSE).
