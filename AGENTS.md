@@ -1,4 +1,4 @@
-# Bilingual EPUB Studio — Project Manual (`AGENTS.md`)
+# Dumbbooks — Project Manual (`AGENTS.md`)
 
 This workspace implements a token-efficient 4-stage pipeline for translating, simplifying (CEFR A1/A2/B1/B2), compiling bilingual EPUBs tuned for the **XTeink X4 Pro**, and generating page-aligned target-language MP3 audiobooks with **Gemini 3.8 Flash-Lite TTS**.
 

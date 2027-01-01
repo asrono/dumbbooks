@@ -291,7 +291,7 @@ def build_epub(
 
     book_title = title or f"{top_dir.name} / {bottom_dir.name}"
     book = epub.EpubBook()
-    book.set_identifier(f"bilingual-epub-studio-{top_dir.name}-{bottom_dir.name}")
+    book.set_identifier(f"dumbbooks-{top_dir.name}-{bottom_dir.name}")
     book.set_title(book_title)
     book.set_language(lang)
     book.add_author(author)
@@ -460,7 +460,7 @@ def main() -> None:
     parser.add_argument(
         "--author",
         type=str,
-        default="Bilingual EPUB Studio",
+        default="Dumbbooks",
         help="EPUB author metadata",
     )
     parser.add_argument("--lang", type=str, default="en", help="EPUB language code")
