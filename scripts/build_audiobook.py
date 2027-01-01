@@ -225,12 +225,30 @@ def collect_bundles(
     return bundles
 
 
+def load_dotenv_if_present() -> None:
+    """Load KEY=VALUE pairs from a local .env file without extra dependencies."""
+    for candidate in (Path.cwd() / ".env", SCRIPT_DIR.parent / ".env"):
+        if not candidate.is_file():
+            continue
+        for raw_line in candidate.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            key = key.strip()
+            value = value.strip().strip('"').strip("'")
+            if key and key not in os.environ:
+                os.environ[key] = value
+        break
+
+
 def get_api_key() -> str:
+    load_dotenv_if_present()
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         raise RuntimeError(
-            "GEMINI_API_KEY environment variable is not set. "
-            "Set it in your shell before running API modes."
+            "GEMINI_API_KEY is not set. "
+            "Add it to your local .env file or set the GEMINI_API_KEY environment variable."
         )
     return key
 
