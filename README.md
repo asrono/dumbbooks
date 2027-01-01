@@ -1,59 +1,101 @@
 # Dumbbooks
 
-A token-efficient Antigravity pipeline for translating books, adapting them to CEFR levels (A1/A2/B1/B2), compiling bilingual EPUBs tuned for the **XTeink X4 Pro**, and generating page-aligned target-language MP3 audiobooks for your phone.
+Turn any EPUB into an **easy-to-read bilingual e-book** (CEFR A1/A2/B1/B2) formatted cleanly for small portrait e-readers like the **XTeink X4 Pro** — plus optional **page-aligned MP3 audiobooks** for your phone.
 
-## Setup
+Designed to work straight from chat in **Antigravity**, **Claude Code**, **OpenAI Codex**, or any agentic coding tool that reads `AGENTS.md`.
 
-```bash
-pip install -r requirements.txt
+---
+
+## Before & After (What It Actually Does)
+
+### Input — Original Dutch Novel
+> Terwijl de gure oktoberwind tegen de ruiten van het oude station beukte, tuurde Lotte vol twijfel door de beslagen ramen naar het verlaten perron, zich afvragend of de laatste trein ooit nog zou verschijnen.
+
+### Output — On Your E-Reader Screen
+Short, natural **A1 Dutch** on top, a thin divider in the middle, matching **A1 English** underneath, and a subtle page counter right at the end:
+
+```text
+┌────────────────────────────────────┐
+│  De koude wind waait hard tegen    │
+│  het oude station.                 │
+│                                    │
+│  Lotte kijkt door het raam naar    │
+│  buiten. Er is niemand op het      │
+│  perron.                           │
+│                                    │
+│  Zij wacht op de laatste trein.    │
+│  Komt de trein nog?                │
+│ ────────────────────────────────── │
+│  The cold wind blows hard against  │
+│  the old station.                  │
+│                                    │
+│  Lotte looks out through the       │
+│  window. Nobody is on the          │
+│  platform.                         │
+│                                    │
+│  She waits for the last train.     │
+│  Is the train still coming?  1/24  │
+└────────────────────────────────────┘
 ```
 
-For Stage 4 MP3 conversion, install [`ffmpeg`](https://ffmpeg.org/) locally (e.g., `winget install Gyan.FFmpeg` on Windows, `brew install ffmpeg` on macOS, or `apt install ffmpeg` on Linux).
+Long, tangled sentences are **freely split into short, natural sentences** first (so it genuinely feels like A1/A2 instead of a stiff word-for-word translation). Only then is each short sentence translated **line-for-line** into the support language underneath.
 
-Drop any `.epub` into `books/<book_name>/source.epub` (the `books/` folder, all `*.epub`, and all generated audio files are ignored by Git).
+---
 
-## Quick Reference
+## Quick Start (3 Steps)
 
-### 1. Unpack an EPUB (`Stage 1`)
-```bash
-python scripts/unpack_epub.py books/my_book/source.epub --out books/my_book/text/chapters
-```
+1. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+   *(Optional, only for MP3 audiobooks: install [`ffmpeg`](https://ffmpeg.org/) and copy `.env.example` → `.env` with your `GEMINI_API_KEY`.)*
 
-### 2. Simplify & Translate (`Stage 2` — via Antigravity chat)
-Uses two specialized `flash` subagents (configured in `.agents/agents/`):
-- **`chapter-simplifier` (Stage 2a):** freely rewrites `text/chapters/` into truly natural CEFR levels (e.g., `text/en_a1/`), splitting long sentences into short ones (one sentence per line).
-- **`chapter-translator` (Stage 2b):** translates the simplified base text (e.g., `text/en_a1/` → `text/fr_a1/`, `es_a1/`, `de_a1/`) with **strict 1:1 line alignment**.
+2. **Drop in a book:**
+   Place any `.epub` at:
+   ```text
+   books/my_book/source.epub
+   ```
+   *(Your books, generated EPUBs, audio, and `.env` are all ignored by Git.)*
 
-Existing files are always skipped so large books are resume-safe.
+3. **Open the folder in Antigravity, Claude Code, or Codex** and ask in plain English using the prompts below.
 
-### 3. Compile a Bilingual EPUB (`Stage 3`)
-```bash
-# XTeink X4 Pro profile: clean chapter TOC, hard spine-level page break per pair, inline 1/28 counter
-python scripts/build_epub.py \
-  --top books/my_book/text/fr_a1 \
-  --bottom books/my_book/text/en_a1 \
-  --out books/my_book/epubs/my_book_fr_a1_en_a1.epub \
-  --layout pagebreak \
-  --max-chars 450 \
-  --lang fr
-```
+---
 
-### 4. Generate Page-Aligned MP3 Audiobooks (`Stage 4`)
-Uses **Gemini 3.8 Flash-Lite TTS** (`Charon`, `speechMetadata.style`) and converts locally via `ffmpeg` to compact 64 kbps mono MP3s matching your EPUB page numbers (`ch_05_p001-005.mp3`, etc.), keeping lossless WAVs in a separate `wav/` folder.
+## Example Prompts (Antigravity · Claude Code · OpenAI Codex)
 
-```powershell
-$env:GEMINI_API_KEY = "<your-key>"
+Because [`AGENTS.md`](AGENTS.md) lives in the repo root, your AI tool automatically knows how to unpack the book, delegate chapter work cleanly (resume-safe, skipping finished chapters), and compile the final EPUB.
 
-# Preview exact page bundles & char counts (free)
-python scripts/build_audiobook.py --mode dry-run --text-dir books/my_book/text/fr_a1 --align-dir books/my_book/text/en_a1 --out-dir books/my_book/audio/fr_a1/mp3 --max-chars 450 --pages-per-audio 10
+### 1. Test the first chapter
+> Unpack `books/my_book/source.epub`. Freely simplify Chapter 1 to A1 Dutch (`nl_a1`), then translate it line-by-line to A1 English (`en_a1`). Build a 10-page sample EPUB so I can test the fit on my e-reader.
 
-# Immediate generation
-python scripts/build_audiobook.py --mode direct --text-dir books/my_book/text/fr_a1 --align-dir books/my_book/text/en_a1 --out-dir books/my_book/audio/fr_a1/mp3 --max-chars 450 --pages-per-audio 10
+### 2. Finish the entire book
+> Continue simplifying the rest of `books/my_book` into `nl_a1` and translating 1:1 into `en_a1`. Skip chapters that already exist. When finished, compile the complete bilingual EPUB with `nl_a1` on top and `en_a1` on the bottom.
 
-# Half-price overnight Batch API (-50%)
-python scripts/build_audiobook.py --mode batch-submit --text-dir books/my_book/text/fr_a1 --align-dir books/my_book/text/en_a1 --out-dir books/my_book/audio/fr_a1/mp3 --max-chars 450 --pages-per-audio 10
-python scripts/build_audiobook.py --mode batch-collect --out-dir books/my_book/audio/fr_a1/mp3
-```
+### 3. Build a different reading level from the same book
+> Take the same `books/my_book` and create a B1 version (`nl_b1`) paired with the original text underneath.
+
+### 4. Read in your target language directly (e.g. English book → Spanish A1)
+> Simplify Chapter 1 of `books/my_english_book` freely to A1 English, then translate it 1:1 to Castellano A1 Spanish. Compile a bilingual EPUB with Spanish on top and English below.
+
+### 5. Create page-aligned audio for your phone *(optional)*
+> Generate target-language MP3 audiobooks for `books/my_book` grouped into 10-page files so each MP3 matches my e-reader page numbers. Use batch mode to cut the cost in half.
+
+---
+
+## Optional Audio for Your Phone
+
+Dumbbooks can optionally generate **slow, calm, narrator-style MP3s** in your target language only (using **Gemini 3.8 Flash-Lite TTS**, where style directions stay separate and are never read aloud).
+
+- Audio files are grouped into **exact page ranges matching your EPUB** (e.g. `ch_01_p001-010.mp3`, `ch_01_p011-020.mp3`).
+- Compact **64 kbps mono MP3s** (~0.5 MB/min) keep an entire audiobook small enough for any phone.
+- Supports **Batch API mode (50% cheaper)** for overnight full-book generation.
+- Open the folder in **Smart Audiobook Player** / **Voice** (Android) or **BookPlayer** (iOS) to remember your exact position across files.
+
+---
+
+## Technical Reference
+
+Interested in the underlying scripts, flags, and project structure? Everything is documented in [`AGENTS.md`](AGENTS.md).
 
 ## License
 
