@@ -19,8 +19,12 @@ Drop any `.epub` into `books/<book_name>/source.epub` (the `books/` folder, all 
 python scripts/unpack_epub.py books/my_book/source.epub --out books/my_book/text/chapters
 ```
 
-### 2. Translate / Simplify (`Stage 2` — via Antigravity chat)
-Ask Antigravity to translate or adapt chapters into mirrored folders under `books/my_book/text/` (e.g., `es_a1/`, `fr_a1/`, `de_a1/`, `en_a1/`). `AGENTS.md` automatically delegates bulk work to the lightweight `chapter-translator` subagent and skips existing files.
+### 2. Simplify & Translate (`Stage 2` — via Antigravity chat)
+Uses two specialized `flash` subagents (configured in `.agents/agents/`):
+- **`chapter-simplifier` (Stage 2a):** freely rewrites `text/chapters/` into truly natural CEFR levels (e.g., `text/en_a1/`), splitting long sentences into short ones (one sentence per line).
+- **`chapter-translator` (Stage 2b):** translates the simplified base text (e.g., `text/en_a1/` → `text/fr_a1/`, `es_a1/`, `de_a1/`) with **strict 1:1 line alignment**.
+
+Existing files are always skipped so large books are resume-safe.
 
 ### 3. Compile a Bilingual EPUB (`Stage 3`)
 ```bash

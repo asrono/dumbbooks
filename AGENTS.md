@@ -34,13 +34,25 @@ python scripts/unpack_epub.py "books/<book_name>/source.epub" --out "books/<book
 
 Never ask an LLM to read or rewrite raw EPUB HTML/XML directly.
 
-## 3. Stage 2: Translation & CEFR Adaptation (Delegation Rule)
+## 3. Stage 2: Simplification & Translation (2-Subagent Delegation Rule)
 
-- **Always delegate** bulk chapter translation or simplification to the lightweight **`chapter-translator`** subagent (`.agents/agents/chapter-translator.md`) so the main chat never accumulates chapter text.
-- Invoke `chapter-translator` per file (or in small parallel batches) using a fast/low-cost model (`flash` / low reasoning). Avoid High/Extra reasoning and avoid Orchestrator for bulk translation.
-- **Resume-safe**: Always skip any chapter file that already exists in the target folder unless the user explicitly asks to overwrite it.
-- **Quiet chat**: Never print full translated or source chapters in the main conversation. Only report short status lines (e.g., `Done: ch_08.txt`).
-- After each batch, verify line counts match `text/chapters/ch_XX.txt` before compiling.
+Stage 2 splits **free CEFR simplification** from **strict 1:1 translation** so long literary sentences can actually be broken down into short, natural A1/A2 sentences:
+
+- **Stage 2a — Free CEFR Simplification (`chapter-simplifier`):**
+  - Delegate to **`.agents/agents/chapter-simplifier.md`** (`model: flash`).
+  - Reads `text/chapters/ch_XX.txt` and writes e.g. `text/en_a1/ch_XX.txt` (or `en_a2/`, `en_b1/`).
+  - **No 1:1 line-count constraint** against `text/chapters/`: it freely splits long/complex sentences into multiple short, simple sentences (still outputting **one sentence per line**).
+  - The resulting simplified folder becomes the clean base text for Stage 2b.
+- **Stage 2b — Strict 1:1 Translation (`chapter-translator`):**
+  - Delegate to **`.agents/agents/chapter-translator.md`** (`model: flash`).
+  - Reads the simplified base folder (e.g. `text/en_a1/ch_XX.txt`) and writes target language (e.g. `text/fr_a1/ch_XX.txt`, `text/es_a1/ch_XX.txt`, `text/de_a1/ch_XX.txt`).
+  - **Strict 1:1 line alignment** against its input folder so line `N` in `fr_a1/` always matches line `N` in `en_a1/`.
+- *(Legacy option: if you explicitly want to pair simplified English directly with the original `chapters/`, ask for 1:1 simplification using `chapter-translator` instead.)*
+- **Rules for both subagents:**
+  - Invoke per file (or in small parallel batches) on `flash` / low reasoning. Avoid High/Extra reasoning and avoid Orchestrator for bulk work.
+  - **Resume-safe**: Always skip any chapter file that already exists in the target folder unless the user explicitly asks to overwrite it.
+  - **Quiet chat**: Never print full translated or source chapters in the main conversation. Only report short status lines (e.g., `Done: ch_05.txt`).
+  - After Stage 2b, verify line counts in the target folder match the Stage 2a base folder before compiling.
 
 ## 4. Stage 3: Compile EPUB (`scripts/build_epub.py`)
 
